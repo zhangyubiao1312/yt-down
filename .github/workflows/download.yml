@@ -1,0 +1,66 @@
+name: Download YouTube
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: 安装 yt-dlp 和 FFmpeg
+        uses: AnimMouse/setup-yt-dlp@v1
+        with:
+          with-ffmpeg: true
+
+      - name: 写入下载列表
+        run: |
+          mkdir -p downloads
+          cat > urls.txt <<'EOF'
+          https://www.youtube.com/watch?v=wOmAJOSBwl0
+          https://www.youtube.com/watch?v=Pf_BeR8Kn40
+          https://www.youtube.com/watch?v=CmYIGMEX514
+          https://www.youtube.com/watch?v=QV9wmzv20EA
+          https://www.youtube.com/watch?v=GuOevb20q9A
+          https://www.youtube.com/watch?v=oc_LeWYwyiQ
+          https://www.youtube.com/watch?v=TlYchY5y0XE
+          https://www.youtube.com/watch?v=A7vToBU111E
+          https://www.youtube.com/watch?v=lzlYsD-Czcs
+          https://www.youtube.com/watch?v=7Yb_SsppVYw
+          https://www.youtube.com/watch?v=iUwquNRFY9w
+          https://www.youtube.com/watch?v=LQU5P-FVpJA
+          https://www.youtube.com/watch?v=QNtqWzKfruk
+          https://www.youtube.com/watch?v=Y_A5w5q76c4
+          https://www.youtube.com/watch?v=UB20m-w5iUk
+          https://www.youtube.com/watch?v=LMF0n7o6Nyg
+          https://www.youtube.com/watch?v=U6NsyCPfCI0
+          https://www.youtube.com/watch?v=PQv9rPtgXUc
+          https://www.youtube.com/watch?v=KoB409dUfbM
+          https://www.youtube.com/watch?v=4QbZ2FJSkrQ
+          https://www.youtube.com/watch?v=m9hSeVbt5zk
+          https://www.youtube.com/watch?v=dKG9Gi6dv74
+          https://www.youtube.com/watch?v=vHAZ9276lyU
+          https://www.youtube.com/watch?v=V4hwPsmALJI
+          https://www.youtube.com/watch?v=maHrDt47cfc
+          EOF
+
+      - name: 下载视频
+        run: |
+          yt-dlp -f "bv*+ba" --merge-output-format mp4 \
+            --continue --retries 10 --fragment-retries 10 \
+            -o "downloads/%(playlist_index)03d-%(title)s.%(ext)s" \
+            -a urls.txt
+
+      - name: 分卷打包（每卷 1900MB，规避 Release 单文件 2GB 上限）
+        run: |
+          cd downloads && zip -0 -s 1900m -r ../axiom.zip . && ls -lh ../axiom.*
+
+      - name: 发布到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: axiom-${{ github.run_number }}
+          name: Axiom 教程 第 ${{ github.run_number }} 次下载
+          files: axiom.z*
